@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { doublePlacements } from "@/lib/doubleElim";
+import PageNav from "../../components/PageNav";
 
 type Tournament = { id: string; name: string };
 type EventRow = { id: string; tournament_id: string; name: string; format: string };
@@ -22,6 +23,7 @@ type Match = {
   loser_next_match_id: string | null;
 };
 type Saved = { entry_id: string; placement: number; points: number };
+type Board = { player_key: string; player_name: string; total_points: number; events_played: number; titles: number };
 type Row = { entryId: string; placement: number; label: string; points: number };
 
 const input = "field";
@@ -85,6 +87,7 @@ export default function AdminResultsPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [saved, setSaved] = useState<Saved[]>([]);
+  const [players, setPlayers] = useState<Board[]>([]);
 
   const loadEvent = useCallback(async (id: string) => {
     if (!id) {
@@ -112,6 +115,11 @@ export default function AdminResultsPage() {
     setSaved((s.data ?? []) as Saved[]);
   }, []);
 
+  const loadBoard = useCallback(async () => {
+    const { data } = await supabase.from("leaderboard").select("*");
+    setPlayers((data ?? []) as Board[]);
+  }, []);
+
   useEffect(() => {
     async function init() {
       const { data: { user } } = await supabase.auth.getUser();
@@ -134,10 +142,11 @@ export default function AdminResultsPage() {
       ]);
       setTournaments((t.data ?? []) as Tournament[]);
       setEvents((e.data ?? []) as EventRow[]);
+      await loadBoard();
       setReady(true);
     }
     init();
-  }, [router]);
+  }, [router, loadBoard]);
 
   useEffect(() => {
     loadEvent(eventId);
@@ -146,6 +155,17 @@ export default function AdminResultsPage() {
   const event = events.find((x) => x.id === eventId);
   const isDouble = event?.format === "double";
   const names = new Map(entries.map((e) => [e.id, e.name]));
+  const ranked = [...players]
+    .sort(
+      (a, b) =>
+        b.total_points - a.total_points ||
+        b.titles - a.titles ||
+        a.player_name.localeCompare(b.player_name)
+    )
+    .map((p) => ({
+      ...p,
+      rank: 1 + players.filter((x) => x.total_points > p.total_points).length,
+    }));
   const preview = event ? (isDouble ? computeDouble(matches) : compute(matches)) : null;
   const upToDate =
     !!preview &&
@@ -173,6 +193,7 @@ export default function AdminResultsPage() {
     }
     setMessage("Points saved.");
     loadEvent(eventId);
+    loadBoard();
   }
 
   async function remove() {
@@ -180,18 +201,25 @@ export default function AdminResultsPage() {
     await supabase.from("event_results").delete().eq("event_id", eventId);
     setMessage("Saved points removed.");
     loadEvent(eventId);
+    loadBoard();
   }
 
   if (!ready) return <main className="p-6">Loading...</main>;
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Event points</h1>
-        <Link href="/leaderboard" className="btn-ghost">Leaderboard</Link>
-      </div>
+    <main className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+      <PageNav
+        back={{ href: "/admin/bracket", label: "Bracket and scores" }}
+        next={{ href: "/dashboard", label: "Dashboard" }}
+        extra={[{ href: "/leaderboard", label: "Full leaderboard" }]}
+      />
+
+      <h1 className="text-3xl font-bold tracking-tight">Event points</h1>
 
       {message && <p className="text-sm text-yellow-300">{message}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="flex flex-col gap-6">
 
       <div className="card grid gap-4 sm:grid-cols-2">
         <select className={input} value={tournamentId}
@@ -267,6 +295,43 @@ export default function AdminResultsPage() {
             )}
           </div>
         </section>
+      )}
+      </div>
+
+      <aside className="card flex h-fit flex-col gap-3 lg:sticky lg:top-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Leaderboard</h2>
+          <Link href="/leaderboard" className="text-xs text-green-400 hover:underline">Full list</Link>
+        </div>
+        {ranked.length === 0 ? (
+          <p className="text-sm text-gray-500">No points have been published yet.</p>
+        ) : (
+          <ol className="flex max-h-[28rem] flex-col overflow-y-auto text-sm">
+            {ranked.map((p) => (
+              <li key={p.player_key}
+                className="flex items-center justify-between gap-2 border-t border-white/5 py-2 first:border-t-0">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    p.rank === 1 ? "bg-green-600 text-white" : "bg-white/10"
+                  }`}>
+                    {p.rank}
+                  </span>
+                  <span className="truncate font-medium">{p.player_name}</span>
+                </span>
+                <span className="font-semibold text-green-400">{p.total_points}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="text-xs text-gray-500">Updates when you save or remove the points.</p>
+      </aside>
+      </div>
+
+      {event && (
+        <PageNav
+        back={{ href: "/admin/bracket", label: "Bracket and scores" }}
+        next={{ href: "/dashboard", label: "Dashboard" }}
+      />
       )}
     </main>
   );

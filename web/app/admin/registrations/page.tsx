@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import PageNav from "../../components/PageNav";
 
 type Tournament = { id: string; name: string };
 type EventRow = {
@@ -109,18 +109,24 @@ export default function AdminRegistrationsPage() {
   const [linkQuery, setLinkQuery] = useState("");
   const [linkResults, setLinkResults] = useState<Match[]>([]);
   const [linkAll, setLinkAll] = useState(true);
+  const [accounts, setAccounts] = useState<Match[]>([]);
+  const [walkAccount, setWalkAccount] = useState("");
+  const [walkSearch, setWalkSearch] = useState("");
+  const [walkMemberIds, setWalkMemberIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    const [t, e, tm, r] = await Promise.all([
+    const [t, e, tm, r, pr] = await Promise.all([
       supabase.from("tournaments").select("id, name").order("event_date", { ascending: false }),
       supabase.from("events").select("*"),
       supabase.from("teams").select("*"),
       supabase.from("registrations").select("*").order("created_at"),
+      supabase.from("profiles").select("id, full_name, phone").order("full_name"),
     ]);
     setTournaments(t.data ?? []);
     setEvents(e.data ?? []);
     setTeams(tm.data ?? []);
     setRegs(r.data ?? []);
+    setAccounts((pr.data ?? []) as Match[]);
   }, []);
 
   useEffect(() => {
@@ -154,6 +160,14 @@ export default function AdminRegistrationsPage() {
   const unassigned = evRegs.filter((r) => !r.team_id);
   const paidCount = evRegs.filter((r) => r.payment_status === "paid").length;
   const memberFields = Array.from({ length: ev?.team_size ?? 0 }, (_, i) => walkMembers[i] ?? "");
+  const takenIds = new Set(evRegs.map((r) => r.player_id).filter(Boolean) as string[]);
+  const term = walkSearch.trim().toLowerCase();
+  const available = accounts.filter(
+    (a) =>
+      !takenIds.has(a.id) &&
+      (!term || a.full_name.toLowerCase().includes(term) || (a.phone ?? "").includes(term))
+  );
+  const accName = (id: string) => accounts.find((a) => a.id === id)?.full_name ?? "";
 
   async function toggleRegistration() {
     if (!ev) return;
@@ -239,7 +253,7 @@ export default function AdminRegistrationsPage() {
     const status = walkPaid ? "paid" : "unpaid";
 
     if (isFixed) {
-      const names = memberFields.map((n) => n.trim());
+      const names = memberFields.map((n, i) => (walkMemberIds[i] ? accName(walkMemberIds[i]) : n.trim()));
       if (!walkTeamName.trim() || names.some((n) => !n)) {
         setMessage("Enter the team name and every member name.");
         return;
@@ -254,9 +268,10 @@ export default function AdminRegistrationsPage() {
         return;
       }
       const { error: e2 } = await supabase.from("registrations").insert(
-        names.map((n) => ({
+        names.map((n, i) => ({
           event_id: ev.id,
           display_name: n,
+          player_id: walkMemberIds[i] || null,
           team_id: team.id,
           payment_method: "onsite",
           payment_status: status,
@@ -267,22 +282,29 @@ export default function AdminRegistrationsPage() {
         return;
       }
     } else {
-      if (!walkName.trim()) {
-        setMessage("Enter the player name.");
+      const chosen = walkAccount ? accName(walkAccount) : walkName.trim();
+      if (!chosen) {
+        setMessage("Pick a registered player or type a name.");
         return;
       }
       const { error } = await supabase.from("registrations").insert({
         event_id: ev.id,
-        display_name: walkName.trim(),
+        display_name: chosen,
+        player_id: walkAccount || null,
         payment_method: "onsite",
         payment_status: status,
       });
       if (error) {
-        setMessage(error.message);
+        setMessage(
+          error.code === "23505" ? `${chosen} is already registered in this event.` : error.message
+        );
         return;
       }
     }
     setWalkName("");
+    setWalkAccount("");
+    setWalkSearch("");
+    setWalkMemberIds([]);
     setWalkTeamName("");
     setWalkMembers([]);
     setWalkPaid(false);
@@ -330,14 +352,17 @@ export default function AdminRegistrationsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Registrations and draw</h1>
-          <p className="mt-1 text-sm text-gray-400">
-            Approve payments, add walk-ins and draw the teams.
-          </p>
-        </div>
-        <Link href="/admin/tournaments" className="btn-ghost">Tournaments</Link>
+      <PageNav
+        back={{ href: "/admin/tournaments", label: "Manage tournaments" }}
+        next={{ href: "/admin/bracket", label: "Bracket and scores" }}
+        extra={[{ href: "/admin/print", label: "Printable list" }]}
+      />
+
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Registrations and draw</h1>
+        <p className="mt-1 text-sm text-gray-400">
+          Approve payments, add walk-ins and draw the teams.
+        </p>
       </div>
 
       {message && <p className="text-sm text-yellow-300">{message}</p>}
@@ -381,7 +406,7 @@ export default function AdminRegistrationsPage() {
                   </span>
                 </p>
                 <p className="text-sm text-gray-400">
-                  {ev.format === "single" ? "Single" : "Double"} elimination · {ev.category}
+                  {ev.format === "single" ? "Single" : "Double"} elimination Ã‚Â· {ev.category}
                 </p>
               </div>
               <div className="flex gap-4 text-center">
@@ -426,21 +451,63 @@ export default function AdminRegistrationsPage() {
                       onChange={(e) => setWalkTeamName(e.target.value)} />
                   </label>
                   {memberFields.map((n, i) => (
-                    <label key={i} className={label}>
-                      Member {i + 1} full name
-                      <input className={input} value={n}
-                        onChange={(e) =>
-                          setWalkMembers(memberFields.map((x, j) => (j === i ? e.target.value : x)))
-                        } />
-                    </label>
+                    <div key={i} className="flex flex-col gap-2">
+                      <label className={label}>
+                        Member {i + 1}
+                        <select className={input} value={walkMemberIds[i] ?? ""}
+                          onChange={(e) =>
+                            setWalkMemberIds((cur) => {
+                              const c = [...cur];
+                              c[i] = e.target.value;
+                              return c;
+                            })
+                          }>
+                          <option value="">Not in the app - type the name</option>
+                          {accounts
+                            .filter((a) => !takenIds.has(a.id) && !walkMemberIds.some((id, j) => j !== i && id === a.id))
+                            .map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.full_name}{a.phone ? ` - ${a.phone}` : ""}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {!walkMemberIds[i] && (
+                        <input className={input} placeholder="Full name" value={n}
+                          onChange={(e) =>
+                            setWalkMembers(memberFields.map((x, j) => (j === i ? e.target.value : x)))
+                          } />
+                      )}
+                    </div>
                   ))}
                 </>
               ) : (
-                <label className={label}>
-                  Player full name
-                  <input className={input} value={walkName}
-                    onChange={(e) => setWalkName(e.target.value)} />
-                </label>
+                <div className="flex flex-col gap-3">
+                  <label className={label}>
+                    Registered player
+                    <input className={input} placeholder="Search by name or phone"
+                      value={walkSearch} onChange={(e) => setWalkSearch(e.target.value)} />
+                  </label>
+                  <select className={input} value={walkAccount}
+                    onChange={(e) => setWalkAccount(e.target.value)}>
+                    <option value="">Not in the app - type the name below</option>
+                    {available.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.full_name}{a.phone ? ` - ${a.phone}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-400">
+                    {available.length} registered player{available.length === 1 ? "" : "s"} not yet in this event.
+                  </p>
+                  {!walkAccount && (
+                    <label className={label}>
+                      Or type a full name (no account)
+                      <input className={input} value={walkName}
+                        onChange={(e) => setWalkName(e.target.value)} />
+                    </label>
+                  )}
+                </div>
               )}
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={walkPaid}
@@ -503,9 +570,9 @@ export default function AdminRegistrationsPage() {
                       </p>
                       <p className="text-gray-400">
                         {r.payment_method === "online" ? "Online" : "At the event"}
-                        {r.reference_no ? ` · ref ${r.reference_no}` : ""}
+                        {r.reference_no ? ` Ã‚Â· ref ${r.reference_no}` : ""}
                         {r.team_id
-                          ? ` · ${teams.find((t) => t.id === r.team_id)?.team_name ?? ""}`
+                          ? ` Ã‚Â· ${teams.find((t) => t.id === r.team_id)?.team_name ?? ""}`
                           : ""}
                       </p>
                     </div>
@@ -525,7 +592,7 @@ export default function AdminRegistrationsPage() {
                         <div key={m.id} className="flex items-center justify-between gap-2">
                           <span>
                             {m.full_name}
-                            {m.phone ? <span className="text-gray-400"> · {m.phone}</span> : null}
+                            {m.phone ? <span className="text-gray-400"> Ã‚Â· {m.phone}</span> : null}
                           </span>
                           <button type="button" className="btn-ghost !px-3 !py-1.5 text-sm"
                             onClick={() => linkAccount(r, m)}>
@@ -572,6 +639,14 @@ export default function AdminRegistrationsPage() {
             </div>
           </section>
         </>
+      )}
+
+      {ev && (
+        <PageNav
+        back={{ href: "/admin/tournaments", label: "Manage tournaments" }}
+        next={{ href: "/admin/bracket", label: "Bracket and scores" }}
+        extra={[{ href: "/admin/print", label: "Printable list" }]}
+      />
       )}
     </main>
   );

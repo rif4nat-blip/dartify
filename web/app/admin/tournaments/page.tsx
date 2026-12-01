@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import PageNav from "../../components/PageNav";
 
 type Tournament = {
   id: string;
@@ -169,6 +170,7 @@ export default function AdminTournamentsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-6">
+      <PageNav back={{ href: "/dashboard", label: "Dashboard" }} next={{ href: "/admin/registrations", label: "Registrations and draw" }} />
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Manage tournaments</h1>
         <p className="mt-1 text-sm text-gray-400">
@@ -267,7 +269,7 @@ export default function AdminTournamentsPage() {
                     </span>
                   </p>
                   <p className="text-sm text-gray-400">
-                    {t.event_date} · {t.venue || "No venue"} · PHP {t.registration_fee}
+                    {t.event_date} Â· {t.venue || "No venue"} Â· PHP {t.registration_fee}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
@@ -291,8 +293,8 @@ export default function AdminTournamentsPage() {
                     <span>
                       <span className="font-medium">{ev.name}</span>
                       <span className="text-gray-400">
-                        {" "}· {ev.format} elimination
-                        {ev.max_entries ? ` · max ${ev.max_entries}` : ""}
+                        {" "}Â· {ev.format} elimination
+                        {ev.max_entries ? ` Â· max ${ev.max_entries}` : ""}
                       </span>
                     </span>
                     <button onClick={() => deleteEvent(ev.id)}
@@ -304,6 +306,9 @@ export default function AdminTournamentsPage() {
           ))}
         </div>
       </section>
+      {tournaments.length > 1 && (
+        <PageNav back={{ href: "/dashboard", label: "Dashboard" }} next={{ href: "/admin/registrations", label: "Registrations and draw" }} />
+      )}
     </main>
   );
 }

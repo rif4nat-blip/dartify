@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { championOf } from "@/lib/doubleElim";
+import PageNav from "../components/PageNav";
 
 type Tournament = { id: string; name: string; event_date: string; venue: string | null };
 type EventRow = { id: string; tournament_id: string; name: string; format: string };
@@ -159,6 +160,8 @@ export default function PublicBracketPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+      <PageNav back={{ href: "/dashboard", label: "Dashboard" }} />
+
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Live brackets</h1>
       </div>
@@ -191,14 +194,14 @@ export default function PublicBracketPage() {
 
       {tournament && event && (
         <section>
-          <p className="text-lg font-semibold">{tournament.name} · {event.name}</p>
+          <p className="text-lg font-semibold">{tournament.name} Â· {event.name}</p>
           <p className="text-sm text-gray-400">
-            {tournament.event_date} · {tournament.venue || "Venue to be announced"} ·{" "}
+            {tournament.event_date} Â· {tournament.venue || "Venue to be announced"} Â·{" "}
             {event.format === "single" ? "Single" : "Double"} elimination
           </p>
           {updated && matches.length > 0 && (
             <p className="text-xs text-gray-500">
-              Updated {updated} · refreshes every 15 seconds
+              Updated {updated} Â· refreshes every 15 seconds
             </p>
           )}
         </section>
@@ -239,7 +242,7 @@ export default function PublicBracketPage() {
                     label === "Up next" ? "!border-green-600" : ""
                   }`}>
                   <p className="mb-1 text-xs text-gray-400">
-                    Match {m.match_no} · {m.game_type} · first to {m.legs_to_win} · {label}
+                    Match {m.match_no} Â· {m.game_type} Â· first to {m.legs_to_win} Â· {label}
                   </p>
                   {row(m.entry1_id, m.score1)}
                   {row(m.entry2_id, m.score2)}

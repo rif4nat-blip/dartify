@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { applyResult, championOf, layout, link, settle } from "@/lib/doubleElim";
+import PageNav from "../../components/PageNav";
 
 type Tournament = { id: string; name: string };
 type EventRow = {
@@ -497,10 +497,12 @@ export default function AdminBracketPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Bracket and scores</h1>
-        <Link href="/admin/registrations" className="btn-ghost">Registrations</Link>
-      </div>
+      <PageNav
+        back={{ href: "/admin/registrations", label: "Registrations and draw" }}
+        next={{ href: "/admin/results", label: "Event points" }}
+      />
+
+      <h1 className="text-3xl font-bold tracking-tight">Bracket and scores</h1>
 
       {message && <p className="text-sm text-yellow-300">{message}</p>}
 
@@ -526,7 +528,7 @@ export default function AdminBracketPage() {
           <section className="card">
             <p className="font-semibold">{ev.name}</p>
             <p className="text-sm text-gray-400">
-              {isDouble ? "Double" : "Single"} elimination ·{" "}
+              {isDouble ? "Double" : "Single"} elimination Ã‚Â·{" "}
               {hasBracket ? `${evMatches.length} matches` : "bracket not started"}
             </p>
             <div className="mt-3 flex flex-col gap-3">
@@ -569,7 +571,7 @@ export default function AdminBracketPage() {
                   return (
                     <div key={m.id} className="card-sm text-sm">
                       <p className="text-gray-400">
-                        Match {m.match_no} · {m.game_type} · first to {m.legs_to_win}
+                        Match {m.match_no} Ã‚Â· {m.game_type} Ã‚Â· first to {m.legs_to_win}
                       </p>
                       <p className={m.winner_id && m.winner_id === m.entry1_id ? "font-semibold text-green-400" : ""}>
                         {label(m.entry1_id, m)}{played ? ` (${m.score1})` : ""}
@@ -597,6 +599,13 @@ export default function AdminBracketPage() {
             </section>
           ))}
         </>
+      )}
+
+      {ev && (
+        <PageNav
+        back={{ href: "/admin/registrations", label: "Registrations and draw" }}
+        next={{ href: "/admin/results", label: "Event points" }}
+      />
       )}
     </main>
   );
