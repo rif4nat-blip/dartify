@@ -406,7 +406,7 @@ export default function AdminRegistrationsPage() {
                   </span>
                 </p>
                 <p className="text-sm text-gray-400">
-                  {ev.format === "single" ? "Single" : "Double"} elimination Ã‚Â· {ev.category}
+                  {ev.format === "single" ? "Single" : "Double"} elimination · {ev.category}
                 </p>
               </div>
               <div className="flex gap-4 text-center">
@@ -570,9 +570,9 @@ export default function AdminRegistrationsPage() {
                       </p>
                       <p className="text-gray-400">
                         {r.payment_method === "online" ? "Online" : "At the event"}
-                        {r.reference_no ? ` Ã‚Â· ref ${r.reference_no}` : ""}
+                        {r.reference_no ? ` · ref ${r.reference_no}` : ""}
                         {r.team_id
-                          ? ` Ã‚Â· ${teams.find((t) => t.id === r.team_id)?.team_name ?? ""}`
+                          ? ` · ${teams.find((t) => t.id === r.team_id)?.team_name ?? ""}`
                           : ""}
                       </p>
                     </div>
@@ -592,7 +592,7 @@ export default function AdminRegistrationsPage() {
                         <div key={m.id} className="flex items-center justify-between gap-2">
                           <span>
                             {m.full_name}
-                            {m.phone ? <span className="text-gray-400"> Ã‚Â· {m.phone}</span> : null}
+                            {m.phone ? <span className="text-gray-400"> · {m.phone}</span> : null}
                           </span>
                           <button type="button" className="btn-ghost !px-3 !py-1.5 text-sm"
                             onClick={() => linkAccount(r, m)}>

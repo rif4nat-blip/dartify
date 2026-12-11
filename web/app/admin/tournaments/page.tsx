@@ -269,7 +269,7 @@ export default function AdminTournamentsPage() {
                     </span>
                   </p>
                   <p className="text-sm text-gray-400">
-                    {t.event_date} Â· {t.venue || "No venue"} Â· PHP {t.registration_fee}
+                    {t.event_date} · {t.venue || "No venue"} · PHP {t.registration_fee}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
@@ -293,8 +293,8 @@ export default function AdminTournamentsPage() {
                     <span>
                       <span className="font-medium">{ev.name}</span>
                       <span className="text-gray-400">
-                        {" "}Â· {ev.format} elimination
-                        {ev.max_entries ? ` Â· max ${ev.max_entries}` : ""}
+                        {" "}· {ev.format} elimination
+                        {ev.max_entries ? ` · max ${ev.max_entries}` : ""}
                       </span>
                     </span>
                     <button onClick={() => deleteEvent(ev.id)}

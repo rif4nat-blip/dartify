@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -528,7 +528,7 @@ export default function AdminBracketPage() {
           <section className="card">
             <p className="font-semibold">{ev.name}</p>
             <p className="text-sm text-gray-400">
-              {isDouble ? "Double" : "Single"} elimination Ã‚Â·{" "}
+              {isDouble ? "Double" : "Single"} elimination ·{" "}
               {hasBracket ? `${evMatches.length} matches` : "bracket not started"}
             </p>
             <div className="mt-3 flex flex-col gap-3">
@@ -571,7 +571,7 @@ export default function AdminBracketPage() {
                   return (
                     <div key={m.id} className="card-sm text-sm">
                       <p className="text-gray-400">
-                        Match {m.match_no} Ã‚Â· {m.game_type} Ã‚Â· first to {m.legs_to_win}
+                        Match {m.match_no} · {m.game_type} · first to {m.legs_to_win}
                       </p>
                       <p className={m.winner_id && m.winner_id === m.entry1_id ? "font-semibold text-green-400" : ""}>
                         {label(m.entry1_id, m)}{played ? ` (${m.score1})` : ""}

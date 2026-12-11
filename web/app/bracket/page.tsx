@@ -194,14 +194,14 @@ export default function PublicBracketPage() {
 
       {tournament && event && (
         <section>
-          <p className="text-lg font-semibold">{tournament.name} Â· {event.name}</p>
+          <p className="text-lg font-semibold">{tournament.name} · {event.name}</p>
           <p className="text-sm text-gray-400">
-            {tournament.event_date} Â· {tournament.venue || "Venue to be announced"} Â·{" "}
+            {tournament.event_date} · {tournament.venue || "Venue to be announced"} ·{" "}
             {event.format === "single" ? "Single" : "Double"} elimination
           </p>
           {updated && matches.length > 0 && (
             <p className="text-xs text-gray-500">
-              Updated {updated} Â· refreshes every 15 seconds
+              Updated {updated} · refreshes every 15 seconds
             </p>
           )}
         </section>
@@ -242,7 +242,7 @@ export default function PublicBracketPage() {
                     label === "Up next" ? "!border-green-600" : ""
                   }`}>
                   <p className="mb-1 text-xs text-gray-400">
-                    Match {m.match_no} Â· {m.game_type} Â· first to {m.legs_to_win} Â· {label}
+                    Match {m.match_no} · {m.game_type} · first to {m.legs_to_win} · {label}
                   </p>
                   {row(m.entry1_id, m.score1)}
                   {row(m.entry2_id, m.score2)}
